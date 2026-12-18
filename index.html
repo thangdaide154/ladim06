@@ -67,7 +67,7 @@
 
   <!-- Meta Pixel (Hỗ trợ ghi đè động qua F2 Admin Modal) -->
   <script>
-    const DEFAULT_FB_PIXEL_ID = '{{FB_PIXEL_ID}}';
+    const DEFAULT_FB_PIXEL_ID = '848369494792522';
     const SAVED_PIXEL_ID = localStorage.getItem('rowanto_m06_pixel_id') || '';
     const ACTIVE_PIXEL_ID = (SAVED_PIXEL_ID && SAVED_PIXEL_ID.trim()) ? SAVED_PIXEL_ID.trim() : DEFAULT_FB_PIXEL_ID;
     if (ACTIVE_PIXEL_ID && !ACTIVE_PIXEL_ID.includes('{{')) {
@@ -1243,7 +1243,7 @@
 
     function openAdminModal() {
       document.getElementById('cfg-sheet-url').value = getCfg('rowanto_m06_sheet_url', DEFAULT_GOOGLE_SHEET_URL);
-      document.getElementById('cfg-pixel-id').value = localStorage.getItem('rowanto_m06_pixel_id') || '';
+      document.getElementById('cfg-pixel-id').value = getCfg('rowanto_m06_pixel_id', DEFAULT_FB_PIXEL_ID);
       document.getElementById('cfg-tg-token').value = getCfg('rowanto_m06_tg_token', DEFAULT_TELEGRAM_BOT_TOKEN);
       document.getElementById('cfg-tg-chat').value = getCfg('rowanto_m06_tg_chat', DEFAULT_TELEGRAM_CHAT_ID);
       renderAdminOrders();
