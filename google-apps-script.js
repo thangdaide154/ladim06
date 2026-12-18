@@ -1,13 +1,15 @@
 /**
  * ===================================================================
- * GOOGLE APPS SCRIPT - TỰ ĐỘNG ĐỔ ĐƠN ROWANTO FUJI M06 MAX VỀ GOOGLE SHEET
- * Tự động tạo Tab "rowanto_m06" & 7 cột chuẩn:
+ * GOOGLE APPS SCRIPT - ĐỔ ĐƠN ROWANTO FUJI M06 MAX VỀ GOOGLE SHEET
+ * Spreadsheet ID: 18jrRLYGmE1sjCf634iYyrXo8EUnX0H4eNHaIqzUd6hg
+ * Tự động ghi vào Tab "Thangnq-lc01" với 7 cột chuẩn:
  * Thời Gian Đặt | Họ Và Tên | Số Điện Thoại | Địa Chỉ Nhận Hàng | Sản Phẩm & Giá | Ghi Chú | Địa Chỉ IP
  * ===================================================================
  */
 
-var TARGET_SHEET_NAME = "rowanto_m06";
-var TELEGRAM_BOT_TOKEN = ""; // Tùy chọn dự phòng (điền nếu muốn Apps Script tự bắn Telegram)
+var SPREADSHEET_ID = "18jrRLYGmE1sjCf634iYyrXo8EUnX0H4eNHaIqzUd6hg";
+var TARGET_SHEET_NAME = "Thangnq-lc01";
+var TELEGRAM_BOT_TOKEN = ""; // Để trống vì index.html đã bắn Telegram trực tiếp 0.1s
 var TELEGRAM_CHAT_ID = "";
 
 function doPost(e) {
@@ -23,7 +25,9 @@ function processOrder(e) {
   lock.tryLock(15000);
 
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = SPREADSHEET_ID
+      ? SpreadsheetApp.openById(SPREADSHEET_ID)
+      : SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName(TARGET_SHEET_NAME);
     if (!sheet) {
       sheet = ss.insertSheet(TARGET_SHEET_NAME);

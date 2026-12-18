@@ -885,9 +885,17 @@
     // =========================================================================
     // 1. CẤU HÌNH HỆ THỐNG (CHỦ SHOP ĐIỀN TRỰC TIẾP HOẶC ĐỔI QUA PHÍM F2)
     // =========================================================================
-    const DEFAULT_GOOGLE_SHEET_URL = "{{GOOGLE_SHEET_URL}}";
-    const DEFAULT_TELEGRAM_BOT_TOKEN = "{{TELEGRAM_BOT_TOKEN}}";
-    const DEFAULT_TELEGRAM_CHAT_ID = "{{TELEGRAM_CHAT_ID}}";
+    const DEFAULT_GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbx2-WJVfgwAESgBIDOEJ-zUrR9m5iE93ta2Wu3CEpZKo7Hgf3tNElCbhPFkWi1HELc9/exec";
+    const DEFAULT_TELEGRAM_BOT_TOKEN = "8947219302:AAFAFKlSny3vr99dtVGKUlE5iu60eplNliA";
+    const DEFAULT_TELEGRAM_CHAT_ID = "-5440398762";
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
 
     function getCfg(key, fallback) {
       const v = localStorage.getItem(key);
@@ -1152,17 +1160,17 @@
       try {
         if (tgToken && tgChat && !tgToken.includes('{{')) {
           const tgText =
-            `🔔 <b>BÁO ĐƠN HÀNG MỚI - ROWANTO M06!</b>\n` +
+            `🔔 <b>BÁO ĐƠN ĐỆM MASSAGE M06 MAX MỚI!</b>\n` +
             `━━━━━━━━━━━━━━━━━━━━\n` +
-            `👤 <b>Khách hàng:</b> ${name}\n` +
-            `📞 <b>Số điện thoại:</b> ${phone}\n` +
-            `📦 <b>Sản phẩm:</b> ${pkg.productCol}\n` +
-            `🏠 <b>Địa chỉ:</b> ${address}\n` +
-            `📝 <b>Ghi chú:</b> ${note || 'Không có'}\n` +
-            `🌐 <b>Địa chỉ IP:</b> ${clientIP}\n` +
-            `⏰ <b>Thời gian:</b> ${orderTime}\n` +
+            `👤 <b>Khách hàng:</b> ${escapeHtml(name)}\n` +
+            `📞 <b>Số điện thoại:</b> ${escapeHtml(phone)}\n` +
+            `📦 <b>Sản phẩm:</b> ${escapeHtml(pkg.productCol)}\n` +
+            `🏠 <b>Địa chỉ:</b> ${escapeHtml(address)}\n` +
+            `📝 <b>Ghi chú:</b> ${escapeHtml(note || 'Không có')}\n` +
+            `🌐 <b>Địa chỉ IP:</b> ${escapeHtml(clientIP)}\n` +
+            `⏰ <b>Thời gian:</b> ${escapeHtml(orderTime)}\n` +
             `━━━━━━━━━━━━━━━━━━━━\n` +
-            `⚡ <i>Hãy gọi xác nhận và chốt đơn ngay!</i>`;
+            `⚡ <i>Hãy gọi xác nhận &amp; chốt đơn ngay!</i>`;
 
           fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
             method: 'POST',
@@ -1234,10 +1242,10 @@
     });
 
     function openAdminModal() {
-      document.getElementById('cfg-sheet-url').value = localStorage.getItem('rowanto_m06_sheet_url') || '';
+      document.getElementById('cfg-sheet-url').value = getCfg('rowanto_m06_sheet_url', DEFAULT_GOOGLE_SHEET_URL);
       document.getElementById('cfg-pixel-id').value = localStorage.getItem('rowanto_m06_pixel_id') || '';
-      document.getElementById('cfg-tg-token').value = localStorage.getItem('rowanto_m06_tg_token') || '';
-      document.getElementById('cfg-tg-chat').value = localStorage.getItem('rowanto_m06_tg_chat') || '';
+      document.getElementById('cfg-tg-token').value = getCfg('rowanto_m06_tg_token', DEFAULT_TELEGRAM_BOT_TOKEN);
+      document.getElementById('cfg-tg-chat').value = getCfg('rowanto_m06_tg_chat', DEFAULT_TELEGRAM_CHAT_ID);
       renderAdminOrders();
       document.getElementById('admin-modal').classList.remove('hidden');
     }
