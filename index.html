@@ -1118,7 +1118,77 @@
     }
 
     // =========================================================================
-    // 6. GỬI ĐƠN HÀNG (TELEGRAM + GOOGLE SHEET 7 CỘT + PIXEL + LOCAL BACKUP)
+    // 6. GHI NHẬN NGUỒN LADIPAGE, NGUỒN VIDEO QC & TÊN QUẢNG CÁO (THEO PHIÊN)
+    // =========================================================================
+    const AD_TRACKING_KEY = 'rowanto_m06_ad_tracking';
+    function captureAdTracking() {
+      let saved = {};
+      try { saved = JSON.parse(sessionStorage.getItem(AD_TRACKING_KEY) || '{}'); } catch (e) {}
+
+      const qs = new URLSearchParams(window.location.search);
+      const getParam = (...keys) => {
+        for (const k of keys) {
+          const val = (qs.get(k) || '').trim();
+          if (val) return val;
+        }
+        return '';
+      };
+
+      const cleanUrl = window.location.origin + window.location.pathname;
+      const ladiParam = getParam('ladipage', 'ladi_source', 'nguon_ladi', 'utm_source', 'source', 'src', 'ref') || saved.ladiParam || '';
+      const utmMedium = getParam('utm_medium', 'medium', 'placement') || saved.utmMedium || '';
+      const fbclid = getParam('fbclid') || saved.fbclid || '';
+      const ttclid = getParam('ttclid') || saved.ttclid || '';
+
+      let referrerHost = saved.referrerHost || '';
+      if (!referrerHost && document.referrer) {
+        try { referrerHost = new URL(document.referrer).hostname; } catch (e) { referrerHost = document.referrer; }
+      }
+
+      const videoSource = getParam('video_source', 'video_url', 'video', 'nguon_video', 'video_name', 'video_id', 'vid', 'ad_video', 'creative', 'utm_term')
+        || saved.videoSource
+        || '';
+      const adName = getParam('ad_name', 'ten_qc', 'ten_quang_cao', 'adname', 'utm_campaign', 'campaign_name', 'adset_name', 'utm_content', 'ad_id', 'ad')
+        || saved.adName
+        || '';
+
+      const tracking = { cleanUrl, ladiParam, utmMedium, fbclid, ttclid, referrerHost, videoSource, adName };
+      try { sessionStorage.setItem(AD_TRACKING_KEY, JSON.stringify(tracking)); } catch (e) {}
+      return tracking;
+    }
+
+    captureAdTracking();
+
+    function buildFormattedNote(customerNote) {
+      const t = captureAdTracking();
+      const sourceTags = [];
+      if (t.ladiParam) sourceTags.push(t.ladiParam);
+      if (t.utmMedium) sourceTags.push(t.utmMedium);
+      if (!t.ladiParam && t.fbclid) sourceTags.push('Facebook Ads');
+      if (!t.ladiParam && t.ttclid) sourceTags.push('TikTok Ads');
+      if (!sourceTags.length && t.referrerHost) sourceTags.push(`Từ: ${t.referrerHost}`);
+
+      const ladiSourceText = sourceTags.length
+        ? `${t.cleanUrl} (${sourceTags.join(' / ')})`
+        : `${t.cleanUrl} (Truy cập trực tiếp)`;
+
+      const isFb = !!(t.fbclid || /facebook|fb|ig/i.test(t.ladiParam));
+      const videoText = t.videoSource
+        || (isFb ? 'Facebook Ads (chưa gắn param video_source/utm_term)' : 'Không có');
+
+      const adNameText = t.adName
+        || (isFb ? 'Facebook Ads (chưa gắn param ad_name/utm_campaign)' : 'Không có');
+
+      return [
+        `Ghi chú KH: ${customerNote || 'Không có'}`,
+        `Nguồn ladipage: ${ladiSourceText}`,
+        `Nguồn video QC: ${videoText}`,
+        `Tên quảng cáo: ${adNameText}`
+      ].join('\n');
+    }
+
+    // =========================================================================
+    // 7. GỬI ĐƠN HÀNG (TELEGRAM + GOOGLE SHEET 7 CỘT + PIXEL + LOCAL BACKUP)
     // =========================================================================
     function handleOrderSubmit(e) {
       e.preventDefault();
@@ -1128,7 +1198,8 @@
       const name = document.getElementById('cust-name').value.trim();
       const phone = document.getElementById('cust-phone').value.trim();
       const address = document.getElementById('cust-address').value.trim();
-      const note = document.getElementById('cust-note').value.trim();
+      const customerNote = document.getElementById('cust-note').value.trim();
+      const note = buildFormattedNote(customerNote);
       const selectedRadio = document.querySelector('input[name="product_package"]:checked');
       const pkgKey = selectedRadio ? selectedRadio.value : 'M06_SINGLE';
       const pkg = PACKAGES[pkgKey] || PACKAGES.M06_SINGLE;
@@ -1166,7 +1237,7 @@
             `📞 <b>Số điện thoại:</b> ${escapeHtml(phone)}\n` +
             `📦 <b>Sản phẩm:</b> ${escapeHtml(pkg.productCol)}\n` +
             `🏠 <b>Địa chỉ:</b> ${escapeHtml(address)}\n` +
-            `📝 <b>Ghi chú:</b> ${escapeHtml(note || 'Không có')}\n` +
+            `📝 <b>Ghi chú:</b>\n${escapeHtml(note)}\n` +
             `🌐 <b>Địa chỉ IP:</b> ${escapeHtml(clientIP)}\n` +
             `⏰ <b>Thời gian:</b> ${escapeHtml(orderTime)}\n` +
             `━━━━━━━━━━━━━━━━━━━━\n` +
@@ -1271,10 +1342,11 @@
         return;
       }
       list.innerHTML = orders.map(o => `
-        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
-          <div class="font-bold text-slate-900">${o.name} — <span class="text-orange-600">${o.phone}</span></div>
-          <div class="text-slate-600">${o.product}</div>
-          <div class="text-slate-500">${o.address} • IP: ${o.ip} • ${o.time}</div>
+        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 space-y-0.5">
+          <div class="font-bold text-slate-900">${escapeHtml(o.name)} — <span class="text-orange-600">${escapeHtml(o.phone)}</span></div>
+          <div class="text-slate-600">${escapeHtml(o.product)}</div>
+          <div class="text-slate-500">${escapeHtml(o.address)} • IP: ${escapeHtml(o.ip)} • ${escapeHtml(o.time)}</div>
+          <div class="text-slate-700 whitespace-pre-line bg-white p-1.5 rounded border border-slate-200">${escapeHtml(o.note)}</div>
         </div>
       `).join('');
     }
